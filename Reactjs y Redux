@@ -1,0 +1,219 @@
+// ====================== src/redux/actions.js ======================
+export const ADD_TASK = "ADD_TASK";
+export const TOGGLE_TASK = "TOGGLE_TASK";
+export const DELETE_TASK = "DELETE_TASK";
+
+export const addTask = (task) => ({
+  type: ADD_TASK,
+  payload: task,
+});
+
+export const toggleTask = (id) => ({
+  type: TOGGLE_TASK,
+  payload: id,
+});
+
+export const deleteTask = (id) => ({
+  type: DELETE_TASK,
+  payload: id,
+});
+
+
+// ====================== src/redux/reducer.js ======================
+import { ADD_TASK, TOGGLE_TASK, DELETE_TASK } from "./actions";
+
+const initialState = { tasks: [] };
+
+export default function taskReducer(state = initialState, action) {
+  switch (action.type) {
+    case ADD_TASK:
+      return { ...state, tasks: [...state.tasks, action.payload] };
+
+    case TOGGLE_TASK:
+      return {
+        ...state,
+        tasks: state.tasks.map((task) =>
+          task.id === action.payload
+            ? { ...task, completada: !task.completada }
+            : task
+        ),
+      };
+
+    case DELETE_TASK:
+      return {
+        ...state,
+        tasks: state.tasks.filter((task) => task.id !== action.payload),
+      };
+
+    default:
+      return state;
+  }
+}
+
+
+// ====================== src/redux/store.js ======================
+import { createStore } from "redux";
+import taskReducer from "./reducer";
+
+const store = createStore(taskReducer);
+export default store;
+
+
+// ====================== src/components/TaskForm.jsx ======================
+import { useDispatch } from "react-redux";
+import { addTask } from "../redux/actions";
+
+export default function TaskForm() {
+  const dispatch = useDispatch();
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const titulo = e.target.titulo.value.trim();
+    if (!titulo) return;
+
+    const nuevaTarea = { id: Date.now(), titulo, completada: false };
+    dispatch(addTask(nuevaTarea));
+    e.target.reset();
+  }
+
+  return (
+    <form onSubmit={handleSubmit} style={{ marginBottom: "1rem" }}>
+      <input
+        name="titulo"
+        placeholder="Nueva tarea"
+        style={{ padding: "0.5rem", width: "60%" }}
+      />
+      <button type="submit" style={{ marginLeft: "0.5rem" }}>
+        Agregar
+      </button>
+    </form>
+  );
+}
+
+
+// ====================== src/components/TaskItem.jsx ======================
+import { useDispatch } from "react-redux";
+import { toggleTask, deleteTask } from "../redux/actions";
+
+export default function TaskItem({ task }) {
+  const dispatch = useDispatch();
+
+  return (
+    <li
+      style={{
+        textDecoration: task.completada ? "line-through" : "none",
+        listStyle: "none",
+        marginBottom: "0.5rem",
+        padding: "0.5rem",
+        borderBottom: "1px solid #ddd",
+      }}
+    >
+      {task.titulo}
+      <button
+        onClick={() => dispatch(toggleTask(task.id))}
+        style={{ marginLeft: "0.5rem" }}
+      >
+        ✅
+      </button>
+      <button
+        onClick={() => dispatch(deleteTask(task.id))}
+        style={{ marginLeft: "0.5rem" }}
+      >
+        🗑️
+      </button>
+    </li>
+  );
+}
+
+
+// ====================== src/components/TaskList.jsx ======================
+import { useSelector } from "react-redux";
+import TaskItem from "./TaskItem";
+
+export default function TaskList() {
+  const tasks = useSelector((state) => state.tasks);
+
+  // Ordenar: las no completadas primero
+  const orderedTasks = [...tasks].sort((a, b) => a.completada - b.completada);
+
+  return (
+    <ul style={{ padding: 0 }}>
+      {orderedTasks.length > 0 ? (
+        orderedTasks.map((task) => <TaskItem key={task.id} task={task} />)
+      ) : (
+        <p>No hay tareas aún.</p>
+      )}
+    </ul>
+  );
+}
+
+
+// ====================== src/App.jsx ======================
+import { Provider, useSelector } from "react-redux";
+import store from "./redux/store";
+import TaskForm from "./components/TaskForm";
+import TaskList from "./components/TaskList";
+
+function TaskCounter() {
+  const tasks = useSelector((state) => state.tasks);
+  const completadas = tasks.filter((t) => t.completada).length;
+  return (
+    <p style={{ marginBottom: "1rem" }}>
+      ✅ Tareas completadas: {completadas}/{tasks.length}
+    </p>
+  );
+}
+
+export default function App() {
+  return (
+    <Provider store={store}>
+      <div
+        style={{
+          textAlign: "center",
+          maxWidth: "600px",
+          margin: "0 auto",
+          background: "#fff",
+          padding: "2rem",
+          borderRadius: "8px",
+          boxShadow: "0 2px 6px rgba(0,0,0,0.1)",
+        }}
+      >
+        <h1>📝 TaskBoard</h1>
+        <TaskForm />
+        <TaskCounter />
+        <TaskList />
+      </div>
+    </Provider>
+  );
+}
+
+
+// ====================== src/main.jsx ======================
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import "./index.css";
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+
+// ====================== src/index.css ======================
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f2f2f2;
+  margin: 0;
+  padding: 2rem;
+}
+
+button {
+  background-color: #1976d2;
+  color: white;
+  border: none;
+  padding: 0.4rem 0.7rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button:hover {
+  background-color: #0d47a1;
+}
